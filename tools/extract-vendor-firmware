@@ -399,6 +399,9 @@ case $DEVICE_OPT in
       "firmware/cs40l26-svc.bin|cs40l26-svc.bin"
       "firmware/cs40l26-dvl.bin|cs40l26-dvl.bin"
       "firmware/cs40l26-calib.wmfw|cs40l26-calib.wmfw"
+      "firmware/cs35l41-dsp1-spk-prot.wmfw|cirrus/cs35l41-dsp1-spk-prot-$DEVICE.wmfw"
+      "firmware/cs35l41-dsp1-spk-prot.bin|cirrus/cs35l41-dsp1-spk-prot-$DEVICE-top.bin"
+      "firmware/R-cs35l41-dsp1-spk-prot.bin|cirrus/cs35l41-dsp1-spk-prot-$DEVICE-bottom.bin"
     ) ;;
   kodiak)
     # Pixel 11 Pro XL: Wi-Fi (BCM4390 B1), Bluetooth (BCM4390B1), AoC under
