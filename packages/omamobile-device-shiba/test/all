@@ -104,6 +104,9 @@ for f in usr/bin/reboot-to \
          usr/bin/omamobile-usb-rescue \
          usr/lib/systemd/system/omamobile-usb-rescue.service \
          usr/bin/omamobile-bt-addr usr/lib/systemd/system/omamobile-bt-addr@.service \
+         usr/bin/omamobile-boot-success usr/bin/omamobile-charger-mode usr/bin/omamobile-bootctl \
+         usr/lib/systemd/system-generators/omamobile-charger-mode-generator usr/lib/systemd/system/omamobile-charger.service usr/lib/systemd/system/omamobile-charger.target \
+         usr/lib/systemd/system/omamobile-boot-success.service \
          usr/lib/udev/rules.d/80-omamobile-bt-addr.rules \
          usr/bin/omamobile-shiba-aoc-start \
          usr/lib/systemd/system/omamobile-shiba-aoc.service \
@@ -115,8 +118,8 @@ for f in usr/bin/reboot-to \
          etc/pacman.d/omamobile-mirrorlist; do
   [[ -f $tmp/root/$f ]] || fail "install stages $f"
 done
-[[ $(find "$tmp/root" -type f -o -type l | wc -l) -eq 27 ]] \
-  || fail "install stages exactly these twenty-seven files (the rescue's wants link is one of them): $(cd "$tmp/root" && find . -type f -o -type l | sort | tr '\n' ' ')"
+[[ $(find "$tmp/root" -type f -o -type l | wc -l) -eq 35 ]] \
+  || fail "install stages exactly these thirty-five files (two wants links are among them): $(cd "$tmp/root" && find . -type f -o -type l | sort | tr '\n' ' ')"
 grep -qx 'MemorySleepMode=s2idle' "$tmp/root/usr/lib/systemd/sleep.conf.d/10-omamobile.conf" \
   || fail "suspend must use s2idle: the kernel's default is deep, which zuma can't wake from yet"
 grep -qx 'AllowHibernation=no' "$tmp/root/usr/lib/systemd/sleep.conf.d/10-omamobile.conf" \
@@ -140,13 +143,13 @@ grep -qx 'wifi.powersave=3' "$ps" || fail "Wi-Fi power save is on by default (3 
 pass "Wi-Fi power save is on by default"
 grep -q '^PACKAGE=omamobile-device-shiba$' "$tmp/root/usr/share/omamobile/device.conf" \
   || fail "the installed descriptor is shiba"
-for absent in usr/bin/omamobile-boot-success usr/bin/omamobile-bootctl \
-              usr/lib/systemd/system/omamobile-boot-success.service \
-              usr/bin/omamobile-wifi-start usr/bin/omamobile-charge-guard \
+# 0.2.3 ships boot-success (the Graphene-fallback fix); what stays out is
+# anything that starts the radio, the charger or a camera uninvited.
+for absent in usr/bin/omamobile-wifi-start usr/bin/omamobile-charge-guard \
               usr/bin/omamobile-camera-start; do
   [[ ! -e $tmp/root/$absent ]] || fail "install includes $absent"
 done
-pass "install stages the udev rule, the USB link and the mirrorlist, and nothing that marks a slot or starts the radio, the charger or a camera"
+pass "install stages the udev rule, the USB link and the mirrorlist, and nothing that starts the radio, the charger or a camera"
 
 conf=vendor/modprobe.d/omamobile-max77759.conf
 ! grep -qE '^install ' "$conf" || fail "the MAX77759 file only blacklists, a manual modprobe must still work"
@@ -172,6 +175,37 @@ grep -q '^ExecStart=/usr/bin/omamobile-usb-rescue$' vendor/systemd/system/omamob
   || fail "the USB rescue is enabled by a wants link"
 grep -q 'i2c-tools' PKGBUILD || fail "the USB rescue needs i2cget and i2cset"
 pass "the USB replug rescue is installed, enabled by a wants link, and writes one register"
+
+# Off-mode charging: the generator makes the charger target the default of
+# a charger boot (nothing enabled by a wants link), the target masks what
+# would otherwise start, and the script does nothing outside a charger
+# boot. Ported from cheetah whole; the PMIC is the same max77759.
+[[ ! -e $tmp/root/usr/lib/systemd/system/multi-user.target.wants/omamobile-charger.target ]] \
+  || fail "the charger target must not be enabled on normal boots"
+grep -q 'default.target' "$tmp/root/usr/lib/systemd/system-generators/omamobile-charger-mode-generator" \
+  || fail "the generator links the charger target as default.target"
+grep -q 'charger-mode-disable' "$tmp/root/usr/lib/systemd/system-generators/omamobile-charger-mode-generator" \
+  || fail "the generator honors the disable file"
+grep -q '^Requires=basic.target' "$tmp/root/usr/lib/systemd/system/omamobile-charger.target" \
+  || fail "the charger target requires basic.target"
+grep -q 'not a charger boot' "$tmp/root/usr/bin/omamobile-charger-mode" \
+  || fail "the charger script must no-op outside a charger boot"
+grep -q 'multi-user.target' "$tmp/root/usr/bin/omamobile-charger-mode" \
+  || fail "the charger script must not act on a running phone"
+grep -q 'bl_power' "$tmp/root/usr/bin/omamobile-charger-mode" \
+  || fail "the charger script must turn the panel off"
+OMAMOBILE_BOOTCONFIG="$tmp/bootconfig-normal" OMAMOBILE_SYSFS="$tmp/sysfs" \
+  "$tmp/root/usr/bin/omamobile-charger-mode" </dev/null 2>&1 | grep -c "not a charger boot" >/dev/null \
+  || fail "outside a charger boot the script exits 0 doing nothing"
+mkdir -p "$tmp/sysfs/class/backlight/demo" "$tmp/sysfs/class/power_supply/max77759-charger"
+echo 1 > "$tmp/sysfs/class/power_supply/max77759-charger/online"
+printf 'androidboot.mode = "charger"\n' > "$tmp/bootconfig-charger"
+grep -q 'charger' "$tmp/bootconfig-charger" || fail "test fixture"
+OMAMOBILE_BOOTCONFIG="$tmp/bootconfig-charger" OMAMOBILE_SYSFS="$tmp/sysfs" \
+  "$tmp/root/usr/bin/omamobile-charger-mode" </dev/null 2>&1 | grep -c "not a charger boot" >/dev/null \
+  && fail "a charger boot must pass the bootconfig check (fixture wrong)" \
+  || pass "the charger script's bootconfig gate works both ways"
+pass "off-mode charging is staged, gated, and generated"
 [[ ! -e $tmp/root/usr/lib/systemd/logind.conf.d/10-omamobile-lid.conf ]] \
   || fail "akita has no lid: no lid drop-in"
 pass "no lid drop-in"
