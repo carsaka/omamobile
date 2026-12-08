@@ -99,6 +99,7 @@ for f in usr/bin/reboot-to \
          usr/lib/modprobe.d/omamobile-max77759.conf \
          usr/lib/modprobe.d/omamobile-shiba-clk-acpm.conf \
          usr/lib/modprobe.d/omamobile-modem.conf \
+         usr/lib/modprobe.d/omamobile-cpif.conf \
          usr/lib/omamobile/modem-sit.conf.d/50-shiba.conf \
          usr/bin/omamobile-usb-rescue \
          usr/lib/systemd/system/omamobile-usb-rescue.service \
@@ -114,8 +115,8 @@ for f in usr/bin/reboot-to \
          etc/pacman.d/omamobile-mirrorlist; do
   [[ -f $tmp/root/$f ]] || fail "install stages $f"
 done
-[[ $(find "$tmp/root" -type f -o -type l | wc -l) -eq 26 ]] \
-  || fail "install stages exactly these twenty-six files (the rescue's wants link is one of them): $(cd "$tmp/root" && find . -type f -o -type l | sort | tr '\n' ' ')"
+[[ $(find "$tmp/root" -type f -o -type l | wc -l) -eq 27 ]] \
+  || fail "install stages exactly these twenty-seven files (the rescue's wants link is one of them): $(cd "$tmp/root" && find . -type f -o -type l | sort | tr '\n' ' ')"
 grep -qx 'MemorySleepMode=s2idle' "$tmp/root/usr/lib/systemd/sleep.conf.d/10-omamobile.conf" \
   || fail "suspend must use s2idle: the kernel's default is deep, which zuma can't wake from yet"
 grep -qx 'AllowHibernation=no' "$tmp/root/usr/lib/systemd/sleep.conf.d/10-omamobile.conf" \
@@ -207,3 +208,11 @@ pass "the Bluetooth address is read at run time, with the 9a's script"
 grep -q '^blacklist pcie_gs201_cp$' "$tmp/root/usr/lib/modprobe.d/omamobile-modem.conf" \
   || fail "the modem blacklist ships in /usr/lib/modprobe.d/omamobile-modem.conf"
 pass "the modem link driver is blacklisted at boot (v10)"
+# cpif and shm_ipc autoload the same way (cpif grabs the CP through
+# pcie_gs201_cp without allow_hw=1; 2026-12-08's boot loaded cpif at 3.9s
+# and the modem refused again).
+for m in cpif shm_ipc; do
+  grep -q "^blacklist $m\$" "$tmp/root/usr/lib/modprobe.d/omamobile-cpif.conf" \
+    || fail "$m is blacklisted in /usr/lib/modprobe.d/omamobile-cpif.conf"
+done
+pass "cpif and shm_ipc are blacklisted at boot"
