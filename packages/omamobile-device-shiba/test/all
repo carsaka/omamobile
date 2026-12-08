@@ -98,18 +98,23 @@ for f in usr/bin/reboot-to \
          usr/lib/systemd/sleep.conf.d/10-omamobile.conf \
          usr/lib/modprobe.d/omamobile-max77759.conf \
          usr/lib/modprobe.d/omamobile-shiba-clk-acpm.conf \
+         usr/lib/omamobile/modem-sit.conf.d/50-shiba.conf \
          usr/bin/omamobile-usb-rescue \
          usr/lib/systemd/system/omamobile-usb-rescue.service \
          usr/bin/omamobile-bt-addr usr/lib/systemd/system/omamobile-bt-addr@.service \
          usr/lib/udev/rules.d/80-omamobile-bt-addr.rules \
+         usr/bin/omamobile-shiba-aoc-start \
+         usr/lib/systemd/system/omamobile-shiba-aoc.service \
+         usr/lib/systemd/system/omamobile-aoc.service \
+         usr/lib/systemd/system/multi-user.target.wants/omamobile-shiba-aoc.service \
          usr/share/omamobile/device.conf \
          usr/share/omamobile/device-shiba/version \
          usr/share/licenses/omamobile-device-shiba/LICENSE \
          etc/pacman.d/omamobile-mirrorlist; do
   [[ -f $tmp/root/$f ]] || fail "install stages $f"
 done
-[[ $(find "$tmp/root" -type f -o -type l | wc -l) -eq 19 ]] \
-  || fail "install stages exactly these nineteen files (the rescue's wants link is one of them): $(cd "$tmp/root" && find . -type f -o -type l | sort | tr '\n' ' ')"
+[[ $(find "$tmp/root" -type f -o -type l | wc -l) -eq 25 ]] \
+  || fail "install stages exactly these twenty-five files (the rescue's wants link is one of them): $(cd "$tmp/root" && find . -type f -o -type l | sort | tr '\n' ' ')"
 grep -qx 'MemorySleepMode=s2idle' "$tmp/root/usr/lib/systemd/sleep.conf.d/10-omamobile.conf" \
   || fail "suspend must use s2idle: the kernel's default is deep, which zuma can't wake from yet"
 grep -qx 'AllowHibernation=no' "$tmp/root/usr/lib/systemd/sleep.conf.d/10-omamobile.conf" \

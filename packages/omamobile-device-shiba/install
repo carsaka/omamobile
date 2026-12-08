@@ -47,6 +47,8 @@ ln -sfn omamobile-shiba-aoc.service "$destination/usr/lib/systemd/system/omamobi
 # AoC node, and the marker protects a boot that hung during a start.
 ln -sfn ../omamobile-shiba-aoc.service \
   "$destination/usr/lib/systemd/system/multi-user.target.wants/omamobile-shiba-aoc.service"
+install -Dm644 vendor/omamobile/modem-sit.conf.d/50-shiba.conf \
+  "$destination/usr/lib/omamobile/modem-sit.conf.d/50-shiba.conf"
 install -Dm644 vendor/modprobe.d/omamobile-shiba-aoc.conf \
   "$destination/usr/lib/modprobe.d/omamobile-shiba-aoc.conf"
 
