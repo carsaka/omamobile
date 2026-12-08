@@ -98,6 +98,7 @@ for f in usr/bin/reboot-to \
          usr/lib/systemd/sleep.conf.d/10-omamobile.conf \
          usr/lib/modprobe.d/omamobile-max77759.conf \
          usr/lib/modprobe.d/omamobile-shiba-clk-acpm.conf \
+         usr/lib/modprobe.d/omamobile-modem.conf \
          usr/lib/omamobile/modem-sit.conf.d/50-shiba.conf \
          usr/bin/omamobile-usb-rescue \
          usr/lib/systemd/system/omamobile-usb-rescue.service \
@@ -198,3 +199,11 @@ bash -n bin/omamobile-bt-addr || fail "the Bluetooth address script parses"
 grep -q 'chosen/config/bt_addr' bin/omamobile-bt-addr || fail "the Bluetooth address comes from the bootloader's DT"
 grep -q 'DRIVERS=="hci_uart_bcm"' vendor/udev/rules.d/80-omamobile-bt-addr.rules || fail "the rule matches the BCM UART controller only"
 pass "the Bluetooth address is read at run time, with the 9a's script"
+
+# The modem link driver blacklist: udev loads pcie_gs201_cp (and with it
+# cpif) at boot when this file is missing, without allow_hw=1 — the v10
+# failure that burned slot retries and cost a second userdata wipe
+# (reproduced 2026-12-07: cpif at 3.5s, allow_hw=N, modem refused).
+grep -q '^blacklist pcie_gs201_cp$' "$tmp/root/usr/lib/modprobe.d/omamobile-modem.conf" \
+  || fail "the modem blacklist ships in /usr/lib/modprobe.d/omamobile-modem.conf"
+pass "the modem link driver is blacklisted at boot (v10)"
