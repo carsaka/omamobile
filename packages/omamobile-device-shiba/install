@@ -40,6 +40,18 @@ install -Dm644 vendor/systemd/system/omamobile-bt-addr@.service \
   "$destination/usr/lib/systemd/system/omamobile-bt-addr@.service"
 install -Dm644 vendor/udev/rules.d/80-omamobile-bt-addr.rules \
   "$destination/usr/lib/udev/rules.d/80-omamobile-bt-addr.rules"
+# Off-mode charging (cheetah's port): a boot the bootloader started for
+# charging runs the charger target instead of the phone — the panel off,
+# power-off on unplug — and nothing of the phone starts. The generator
+# makes that the default target of a charger boot; a wants link would
+# start it on normal boots too.
+install -Dm755 bin/omamobile-charger-mode "$destination/usr/bin/omamobile-charger-mode"
+install -Dm755 vendor/systemd/system-generators/omamobile-charger-mode-generator \
+  "$destination/usr/lib/systemd/system-generators/omamobile-charger-mode-generator"
+install -Dm644 vendor/systemd/system/omamobile-charger.service \
+  "$destination/usr/lib/systemd/system/omamobile-charger.service"
+install -Dm644 vendor/systemd/system/omamobile-charger.target \
+  "$destination/usr/lib/systemd/system/omamobile-charger.target"
 # The AoC and the amplifiers, hang-safe (see bin/omamobile-shiba-aoc-start).
 install -Dm755 bin/omamobile-shiba-aoc-start "$destination/usr/bin/omamobile-shiba-aoc-start"
 install -Dm644 vendor/systemd/system/omamobile-shiba-aoc.service \
