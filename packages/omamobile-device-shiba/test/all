@@ -104,9 +104,8 @@ for f in usr/bin/reboot-to \
          usr/bin/omamobile-usb-rescue \
          usr/lib/systemd/system/omamobile-usb-rescue.service \
          usr/bin/omamobile-bt-addr usr/lib/systemd/system/omamobile-bt-addr@.service \
-         usr/bin/omamobile-boot-success usr/bin/omamobile-charger-mode usr/bin/omamobile-bootctl \
+         usr/bin/omamobile-charger-mode \
          usr/lib/systemd/system-generators/omamobile-charger-mode-generator usr/lib/systemd/system/omamobile-charger.service usr/lib/systemd/system/omamobile-charger.target \
-         usr/lib/systemd/system/omamobile-boot-success.service \
          usr/lib/udev/rules.d/80-omamobile-bt-addr.rules \
          usr/bin/omamobile-shiba-aoc-start \
          usr/lib/systemd/system/omamobile-shiba-aoc.service \
@@ -118,8 +117,8 @@ for f in usr/bin/reboot-to \
          etc/pacman.d/omamobile-mirrorlist; do
   [[ -f $tmp/root/$f ]] || fail "install stages $f"
 done
-[[ $(find "$tmp/root" -type f -o -type l | wc -l) -eq 35 ]] \
-  || fail "install stages exactly these thirty-five files (two wants links are among them): $(cd "$tmp/root" && find . -type f -o -type l | sort | tr '\n' ' ')"
+[[ $(find "$tmp/root" -type f -o -type l | wc -l) -eq 31 ]] \
+  || fail "install stages exactly these thirty-one files (two wants links are among them): $(cd "$tmp/root" && find . -type f -o -type l | sort | tr '\n' ' ')"
 grep -qx 'MemorySleepMode=s2idle' "$tmp/root/usr/lib/systemd/sleep.conf.d/10-omamobile.conf" \
   || fail "suspend must use s2idle: the kernel's default is deep, which zuma can't wake from yet"
 grep -qx 'AllowHibernation=no' "$tmp/root/usr/lib/systemd/sleep.conf.d/10-omamobile.conf" \
@@ -143,8 +142,9 @@ grep -qx 'wifi.powersave=3' "$ps" || fail "Wi-Fi power save is on by default (3 
 pass "Wi-Fi power save is on by default"
 grep -q '^PACKAGE=omamobile-device-shiba$' "$tmp/root/usr/share/omamobile/device.conf" \
   || fail "the installed descriptor is shiba"
-# 0.2.3 ships boot-success (the Graphene-fallback fix); what stays out is
-# anything that starts the radio, the charger or a camera uninvited.
+# Out per the maintainer's review: anything that marks a slot or writes
+# devinfo, and anything that starts the radio, the charger or a camera
+# uninvited.
 for absent in usr/bin/omamobile-wifi-start usr/bin/omamobile-charge-guard \
               usr/bin/omamobile-camera-start; do
   [[ ! -e $tmp/root/$absent ]] || fail "install includes $absent"
