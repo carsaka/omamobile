@@ -113,3 +113,31 @@ The owner authorized a full development reinstall (data loss accepted, bootloade
 - `nv-backup --check` against the ledger: pending the phone's next reachable state.
 - Why the bootloader is locked, and who did it: unknown to us; recorded as observed.
 - shiba's `pkg_mode` (board/package strapping): still unknown [?], needed before the kernel PR's DTB is final.
+
+## 2026-12-10 — post-session evidence pass (read-only)
+
+- **devinfo, read as it stands after the 12-09 session and the 12-10
+  morning cold restart:** `devinfo-20261210-postsession.img` (8 KiB,
+  SHA-256 `f07d52c9964d9e7748bef1d91b9cebb2e4b74f37cdadc235af8ed7f1bfdc7df1`,
+  in the session capture, not in this repo). Header `DEVI 3.19` unchanged.
+  Diff against the pre-mark dump (`939d4e08…`, 12-08) is confined to the
+  slot-flag bytes and the two documented patch addresses: 0x30 slot A
+  `02→03` (active + successful; earned by the bootloader's flash of the
+  slot-A factory image, not by a runtime write), 0x34 slot B `04→0c`
+  (active + fastboot-ok; the successful bit never set from Linux — the
+  maintainer's freeze held), plus the boot-retry bookkeeping. No
+  unexpected bytes anywhere in the 8 KiB. This closes the gap recorded
+  above: the post-mark state is now a file, not an on-screen check.
+- **phone-smoke, re-run 2026-12-10 02:07Z** (tools at the 12-09 build,
+  kernel `7.3.0-rc6-omamobile-push1-g64069b554749`, slot b, up 811 s):
+  all required checks ok — boot, storage guard (62 partitions, only
+  userdata and slot-B boot images writable), root on ext4/userdata,
+  kernel health (0 WARN, 0 error lines), USB gadget, Hyprland session,
+  lock, display 1080x2400, GPU (panthor), touch, buttons, Wi-Fi
+  (brcmfmac), Bluetooth (hci0), battery 96 %, sound card
+  googleshibaaocs, thermal 22 °C. Sensors and cameras: skip (no proxy /
+  no libcamera tools). One not-ok, first boot only, disclosed:
+  omamobile-firstboot.service and omamobile-shiba-aoc.service (the
+  hang-safe AoC start that requires --retry, BRINGUP-M3) and the user's
+  xdg-document-portal, all retried and running in the current boot;
+  the AoC marker semantics are the recorded design, not a fault.
