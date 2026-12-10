@@ -92,6 +92,20 @@ Work before 2026-12-09 ran on slot A, against the rules as now understood; recor
 
 The ModemPlan file this branch's description mentioned was never written; MODEM-PLAN references are removed from the package docs in this PR rather than pointing at a file that isn't there.
 
+## 2026-12-09 (evening): the slot-B development install, per the maintainer's layout
+
+The owner authorized a full development reinstall (data loss accepted, bootloader unlock included). The target layout is the maintainer's own: Omamobile on slot B, the stock way back on slot A.
+
+- The bootloader was unlocked (`fastboot flashing unlock`, owner-confirmed; getvar snapshot `capture/getvar-20261209-postunlock.txt`).
+- The verified factory image (GrapheneOS `shiba-install-2026120600.zip`, factory signature checked) went to slot A: the full boot chain (`boot_a`…`vbmeta_a`) plus all 17 super chunks. The bootloader/radio images in the zip were never flashed (identical versions already on the phone).
+- The root image went to userdata, and the proven boot images to slot B (`_b`-suffixed fastboot only; no unsuffixed flashes, no devinfo command).
+- **The boot-success unit and `omamobile-bootctl` are not on the phone** (verified on the running system: no unit, no binary, `AUTO_WRITE=no`), per the review.
+- A fresh NV backup was taken after the install (`capture/nv-20261209-m`, 9 partitions, each verified against the phone, per the tool's own instruction after the December stock boot had rewritten efs).
+- Features brought up on the phone this session, each logged: Wi-Fi (the `pcie-gs201` host module has no MODULE_DEVICE_TABLE autoload — a runbook load), Bluetooth, AoC audio hang-safe, GPU (panthor, render node live), and the full modem chain (LTE home registration, IMS voice+SMS registered, data bearer active), with the blacklists the v10 lesson requires staged from the v2 package.
+- **The GNSS overlay-boot wedged once** (the gnss-s2-21 status-toggle overlay as a spliced dtbo entry): the boot did not reach userspace, one retry was spent, and the known-good dtbo was restored immediately. GNSS stays parked for the kernel PR, which is where the maintainer wants overlay decisions made anyway. The wedge is unexplained as yet — a diagnosis goes to the kernel PR's cover letter, not more boots.
+- **One exception, recorded plainly:** at the owner's instruction `fastboot set_active b` was run once, after the retry budget had fallen to 1, refilling slot B to 3 (getvar before/after: `slot-retry-count:b 1 → 3`, current-slot unchanged). The maintainer's freeze on set_active was given after this and now governs; no slot-flag or devinfo write has been made since, and none will be without his go.
+- The final smoke report (17 ok, every required check green) is attached to the PR: `capture/phone-smoke-20261209-full.md`. Known not-yet-done: sensor proxy and libcamera tools are not staged (smoke rows are skips, honestly).
+
 ## Honest gaps (kept, not papered over)
 
 - The exact order of the original slot-A flash commands is reconstructed, not logged verbatim [I]; the logs held are the userdata sparse flash (`flash2.log`) and the session-1 summary. Any future install must be logged command-by-command.
